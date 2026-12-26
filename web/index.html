@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GRIM-HEX // Matrix Binary Inspector</title>
+  <style>
+    :root { --bg:#020504; --panel:rgba(4,12,9,0.92); --border:#0d4630; --neon:#00ff78; --cyan:#00f0ff; --dim:#6c9c82; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:#d8ffe8; font-family:"SF Mono",Menlo,monospace; padding:24px; }
+    .wrap { max-width:1100px; margin:0 auto; }
+    header, .panel { border:1px solid var(--border); background:var(--panel); padding:16px 20px; margin-bottom:16px; }
+    h1 { color:var(--neon); font-size:19px; letter-spacing:2px; }
+    h2 { color:var(--cyan); font-size:12px; letter-spacing:1.4px; margin-bottom:10px; border-bottom:1px solid #09301e; padding-bottom:6px; }
+    canvas#curve { width:100%; height:140px; background:#000; border:1px solid #09301e; display:block; }
+    pre { background:#000; border:1px solid #09301e; padding:12px; font-size:12px; color:#9dffcb; overflow-x:auto; line-height:1.45; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>GRIM-HEX // BINARY HEX &amp; ENTROPY WORKBENCH</h1>
+      <div id="meta" style="color:var(--cyan);font-size:11px;margin-top:5px;">LOADING ARTIFACT...</div>
+    </header>
+    <div class="panel"><h2>[01] SLIDING-WINDOW SHANNON ENTROPY CURVE (0–8 BITS/BYTE)</h2><canvas id="curve" width="1020" height="140"></canvas></div>
+    <div class="panel"><h2>[02] HEX / ASCII INSPECTOR</h2><pre id="hex"></pre></div>
+  </div>
+  <script>
+    fetch('/api/inspect').then(r=>r.json()).then(d=>{
+      document.getElementById('meta').textContent = `FILE: ${d.file} | SIZE: ${d.size} B | MAGIC: ${d.signature} | ENTROPY: ${d.entropy} bits/byte`;
+      document.getElementById('hex').textContent = d.hexdump.map(r => `${r.offset}   ${r.hex.padEnd(47,' ')}   |${r.ascii}|`).join('\n');
+      const c=document.getElementById('curve'), ctx=c.getContext('2d');
+      const pts=d.entropy_curve;
+      ctx.strokeStyle='#00ff78'; ctx.lineWidth=2; ctx.beginPath();
+      pts.forEach((v,i)=>{ const x=(i/(Math.max(1,pts.length-1)))*(c.width-20)+10; const y=c.height-12-(v/8)*(c.height-24); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+      ctx.stroke();
+    });
+  </script>
+</body>
+</html>
